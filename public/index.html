@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bản đồ tương tác The Riverside</title>
+<meta name="claude:search" content="Mockup bản đồ minh hoạ isometric tương tác cho một dự án bất động sản ven sông, gồm 3 tab: tổng quan với xe, tàu, metro, trực thăng chuyển động; tiện ích với ghim bấm để xem ảnh và thông tin; kết nối với tuyến đường tự vẽ và lớp hạ tầng. Phong cách bản đồ vẽ tay: block hồng đào, nước xanh mint, nét mực mảnh, cây viền trắng. Còn gọi là interactive illustrated map, sales gallery touchscreen map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--card:light-dark(#fcf8ee,#1e1b16);--chip:light-dark(#f3ecdd,#2b2720);--ink:light-dark(#2f2a24,#f1ebdf);--mute:light-dark(#76695a,#b5ab96);--line:light-dark(#e6dcc8,#3b362d);--brass:#a8864f;--route:#d4512b;--sh:0 1px 2px rgba(60,45,20,.08),0 8px 28px rgba(60,45,20,.16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#f8ebc9;color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow:hidden}
+main{position:relative;height:100%;overflow:hidden;background:#f8ebc9}
+button{font-family:inherit;color:inherit}
+button:focus-visible,input:focus-visible+span,.pin:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block;opacity:0;transition:opacity .8s}
+#map.on{opacity:1}
+#map.drag{cursor:grabbing}
+.pin{cursor:pointer}
+.pi{transition:transform .25s cubic-bezier(.3,1.6,.5,1);transform-origin:0 0}
+.pin:hover .pi{transform:scale(1.14)}
+.pin.sel .pi{transform:scale(1.32)}
+.card{background:var(--card);border:1px solid var(--line);box-shadow:var(--sh)}
+.brand{position:absolute;top:16px;left:16px;z-index:3;border-radius:14px;padding:10px 18px 9px;text-align:center;font:600 21px/1 "Cormorant Garamond","Times New Roman",serif;letter-spacing:.14em;text-transform:uppercase}
+.brand small{display:block;margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font:500 12px/1 "Be Vietnam Pro",sans-serif;letter-spacing:.02em;text-transform:none;color:var(--mute)}
+nav.tabs{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:2px;padding:4px;border-radius:999px}
+nav.tabs button{border:0;background:none;border-radius:999px;min-height:40px;padding:0 18px;font-weight:500;font-size:14px;color:var(--mute);cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+nav.tabs button:hover{color:var(--ink)}
+nav.tabs button[aria-selected=true]{background:var(--ink);color:var(--card)}
+#panel{position:absolute;top:84px;right:16px;bottom:16px;width:384px;border-radius:18px;z-index:2;display:flex;flex-direction:column;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#panel.col{transform:translateX(calc(100% + 16px))}
+#ptoggle{position:absolute;left:-20px;top:calc(50% - 20px);width:40px;height:40px;border-radius:50%;cursor:pointer;display:grid;place-items:center;z-index:1;transition:transform .3s}
+#panel.col #ptoggle{transform:translateX(-40px) rotate(180deg)}
+#ptoggle::after{content:"";position:absolute;inset:-4px}
+#pbody{overflow-y:auto;padding:24px 24px 20px;flex:1;border-radius:18px;scrollbar-width:thin}
+#pbody>*{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+#pbody>*:nth-child(2){animation-delay:.04s}#pbody>*:nth-child(3){animation-delay:.08s}#pbody>*:nth-child(4){animation-delay:.12s}#pbody>*:nth-child(5){animation-delay:.16s}#pbody>*:nth-child(n+6){animation-delay:.2s}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.sub{font-size:13px;color:var(--mute);margin:0 0 6px}
+h2{font:600 34px/1.04 "Cormorant Garamond","Times New Roman",serif;margin:0 0 10px;letter-spacing:-.005em}
+h3{font:600 13px/1.3 "Be Vietnam Pro",sans-serif;color:var(--mute);margin:22px 0 8px}
+p{margin:0 0 10px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:20px 0 6px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stats div{padding:14px 0 12px 14px;border-left:1px solid var(--line)}
+.stats div:first-child{border-left:0;padding-left:0}
+.stats b{display:block;font:600 38px/1 "Cormorant Garamond","Times New Roman",serif;color:var(--ink)}
+.stats b small{font:500 13px "Be Vietnam Pro",sans-serif;margin-left:4px;color:var(--mute)}
+.stats span{font-size:13px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+.go{display:grid;grid-template-columns:44px minmax(0,1fr) 18px;align-items:center;gap:14px;width:100%;text-align:left;background:var(--chip);border:1px solid transparent;border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer;transition:border-color .2s,transform .2s}
+.go:hover{border-color:var(--brass);transform:translateY(-1px)}
+.go .ic{width:44px;height:44px;border-radius:12px;background:var(--card);display:grid;place-items:center;color:var(--brass)}
+.go b{display:block;font-weight:600;font-size:15px}
+.go span{font-size:13px;color:var(--mute)}
+.scroll{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:14px -24px 10px;padding:0 24px}
+.scroll button{flex:none;display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 14px;min-height:38px;font-size:13px;font-weight:500;cursor:pointer;transition:background .2s,color .2s}
+.scroll button i{width:9px;height:9px;border-radius:50%}
+.scroll button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 6px;min-height:56px;cursor:pointer;transition:background .15s}
+.row:hover{background:var(--chip)}
+.row i{width:10px;height:10px;border-radius:50%}
+.row b{display:block;font-weight:500;font-size:15px}
+.row span{font-size:13px;color:var(--mute)}
+.row em{font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap}
+.hero{position:relative;margin:-24px -24px 18px}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:18px 18px 0 0}
+.gal svg{flex:none;width:100%;scroll-snap-align:start;display:block}
+.dots{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:6px}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);transition:background .2s,width .2s}
+.dots i.on{background:#fff;width:18px;border-radius:4px}
+.hb{position:absolute;top:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(252,248,238,.92);color:#2f2a24;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.hb.l{left:12px}.hb.p{left:12px;top:auto;bottom:10px}.hb.n{right:12px;top:auto;bottom:10px}
+.cap{position:absolute;right:12px;top:18px;font-size:12px;color:#fff;background:rgba(40,30,20,.45);padding:2px 8px;border-radius:99px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px 3px 8px;border-radius:99px;background:var(--chip);margin-bottom:8px}
+.pill i{width:8px;height:8px;border-radius:50%}
+.meta{display:flex;gap:18px;margin:4px 0 14px;font-size:14px}
+.meta span{display:flex;align-items:center;gap:6px}
+.meta svg{color:var(--brass)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;border:0;border-radius:12px;background:var(--ink);color:var(--card);font-weight:600;font-size:14px;cursor:pointer;margin-top:14px;transition:opacity .2s}
+.btn:hover{opacity:.9}
+.dest{display:grid;grid-template-columns:62px minmax(0,1fr) 22px;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 6px;min-height:60px;cursor:pointer;transition:background .15s}
+.dest:hover,.dest[aria-current=true]{background:var(--chip)}
+.dest[aria-current=true] .t{color:var(--route)}
+.dest .t{font:600 30px/1 "Cormorant Garamond","Times New Roman",serif}
+.dest .t small{font:500 12px "Be Vietnam Pro",sans-serif;color:var(--mute);margin-left:2px}
+.dest b{display:block;font-weight:500;font-size:15px}
+.dest span{font-size:13px;color:var(--mute)}
+.dest svg{color:var(--mute)}
+.tog{display:flex;align-items:center;gap:12px;min-height:46px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--line)}
+.tog input{position:absolute;opacity:0}
+.tog span{width:38px;height:22px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.tog span::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .2s}
+.tog input:checked+span{background:var(--brass)}
+.tog input:checked+span::after{transform:translateX(16px)}
+.tog em{font-style:normal;font-size:12px;color:var(--mute);margin-left:auto}
+.tog i{width:26px;height:4px;border-radius:2px;flex:none}
+.tog i.dash{background:repeating-linear-gradient(90deg,currentColor 0 7px,transparent 7px 11px)!important}
+#ctl{position:absolute;left:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:2}
+.zg{display:flex;flex-direction:column;border-radius:12px;overflow:hidden}
+.zg button{width:44px;height:44px;border:0;background:none;cursor:pointer;display:grid;place-items:center;transition:background .15s}
+.zg button:hover{background:var(--chip)}
+.zg button+button{border-top:1px solid var(--line)}
+#mock{position:absolute;left:72px;bottom:16px;font-size:12px;color:var(--mute);padding:4px 10px;border-radius:99px;z-index:2}
+.tip rect{fill:#2f2a24}.tip text{font:500 12.5px "Be Vietnam Pro",sans-serif;fill:#fcf8ee}
+.lbl text{font:600 14px "Cormorant Garamond","Times New Roman",serif;fill:#4a3f35;text-transform:uppercase;letter-spacing:.06em}
+.lbl.sm text{font-size:12px;fill:#7a6a58}
+.plq rect{fill:#fbf6ea;stroke:#8c7558}
+.plq text{font:600 20px "Cormorant Garamond","Times New Roman",serif;fill:#4a3f35;letter-spacing:.08em}
+.wv{animation:wv 3.2s ease-in-out infinite alternate}
+@keyframes wv{from{opacity:.15}to{opacity:.85}}
+@media (max-width:980px){.brand{display:none}nav.tabs{left:16px;transform:none}}
+@media (max-width:760px){
+  nav.tabs{top:10px;left:10px;right:10px}nav.tabs button{flex:1;padding:0 8px;font-size:13px}
+  #panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:55%;border-radius:20px 20px 0 0;border-bottom:0}
+  #panel.col{transform:translateY(calc(100% - 58px))}
+  #ptoggle{position:static;width:100%;height:28px;border:0;border-radius:20px 20px 0 0;box-shadow:none;background:none}
+  #ptoggle svg{display:none}#ptoggle::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--line)}
+  #panel.col #ptoggle{transform:none}
+  #pbody{padding-top:4px;border-radius:0}
+  .hero{margin-top:-4px}.gal{border-radius:0}
+  #ctl{bottom:auto;top:66px;left:10px}
+  #mock{display:none}
+}
+@media (prefers-reduced-motion:reduce){.wv,#pbody>*{animation:none}#panel,.pi,#map{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <svg id="map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" aria-label="Bản đồ minh hoạ khu vực dự án">
+    <defs>
+      <pattern id="grain" width="180" height="180" patternUnits="userSpaceOnUse"></pattern>
+      <pattern id="lawn" width="60" height="60" patternUnits="userSpaceOnUse"></pattern>
+      <radialGradient id="halo"><stop offset="0" stop-color="#fffdf6" stop-opacity=".95"/><stop offset=".6" stop-color="#fffdf6" stop-opacity=".7"/><stop offset="1" stop-color="#fffdf6" stop-opacity="0"/></radialGradient>
+      <clipPath id="wclip"><path id="wclipP"/></clipPath>
+    </defs>
+    <rect x="-400" y="-400" width="2400" height="1800" fill="#f8ebc9"/>
+    <g id="G"></g>
+    <g id="Lwater" clip-path="url(#wclip)"></g>
+    <g id="Lboat"></g>
+    <g id="Gtop"></g>
+    <rect x="-400" y="-400" width="2400" height="1800" fill="url(#grain)" pointer-events="none"/>
+    <g id="Lcar"></g>
+    <g id="Lobj"></g>
+    <g id="Lmetro"></g>
+    <g id="Linfra"></g><g id="Lroute"></g><g id="Llbl"></g><g id="Lpin"></g>
+  </svg>
+  <div class="brand card">The Riverside<small>Bản đồ tương tác</small></div>
+  <nav class="tabs card" role="tablist" aria-label="Chế độ xem bản đồ">
+    <button id="t-tong-quan" role="tab" data-tab="tong-quan" aria-selected="true">Tổng quan</button>
+    <button id="t-tien-ich" role="tab" data-tab="tien-ich" aria-selected="false">Tiện ích &amp; nhịp sống</button>
+    <button id="t-ket-noi" role="tab" data-tab="ket-noi" aria-selected="false">Kết nối</button>
+  </nav>
+  <div id="ctl">
+    <div class="zg card">
+      <button id="zin" aria-label="Phóng to"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></button>
+      <button id="zout" aria-label="Thu nhỏ"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 9h12"/></svg></button>
+    </div>
+    <div class="zg card">
+      <button id="zfit" aria-label="Về toàn cảnh"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V3h4M11 3h4v4M15 11v4h-4M7 15H3v-4"/></svg></button>
+      <button id="play" aria-label="Tạm dừng chuyển động"></button>
+    </div>
+  </div>
+  <div id="mock" class="card">Mockup · bản đồ, địa danh và số liệu đều là mẫu</div>
+  <aside id="panel" class="card">
+    <button id="ptoggle" class="card" aria-label="Thu gọn bảng thông tin" aria-expanded="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+    <div id="pbody"></div>
+  </aside>
+</main>
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const svg=$('map');
+const W=1600,H=1000;
+/* ---------- isometric projection: plan (x,y) -> screen ---------- */
+const AN=28*Math.PI/180,C=Math.cos(AN),S=Math.sin(AN),K=.6;
+const OX=580;const P=(x,y)=>[OX+C*x-S*y,500+K*(S*x+C*y)];
+const GM=`matrix(${C} ${K*S} ${-S} ${K*C} ${OX} 500)`;
+const IM=`matrix(${C} ${K*S} ${-S} ${K*C} 0 0)`;
+$('G').setAttribute('transform',GM);$('Gtop').setAttribute('transform',GM);
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const f1=n=>Math.round(n*10)/10;
+const pts2=a=>a.map(p=>f1(p[0])+','+f1(p[1])).join(' ');
+const INK='#5a4636',PEACH='#f7d8bd',CREAM='#f8ebc9',GREEN='#6cb58a',WATER='#8fcdb5';
+
+/* ---------- grain texture ---------- */
+$('grain').innerHTML=Array.from({length:260},()=>{const d=rnd()<.55;return`<circle cx="${f1(rnd()*180)}" cy="${f1(rnd()*180)}" r="${f1(.4+rnd()*.9)}" fill="${d?'rgba(110,70,40,.13)':'rgba(255,255,255,.4)'}"/>`}).join('');
+$('lawn').innerHTML=Array.from({length:40},()=>`<circle cx="${f1(rnd()*60)}" cy="${f1(rnd()*60)}" r="${f1(1+rnd()*3)}" fill="rgba(200,240,190,.22)"/>`).join('');
+
+/* ---------- plan layout ---------- */
+const XS=[-1300,-1150,-990,-830,-670,-510,-350,-190,40,210,380,550,720,890,1060,1230,1400];
+const YS=[-1300,-1100,-940,-780,-620,-460,-300,-110,40,200,360,520,700,880,1050,1250];
+const hwX=x=>x===40?18:x===720?13:9, hwY=y=>y===200?15:y===700?26:y===360?11:9;
+// river centerline (plan)
+const RPTS=[[-1700,-250],[-1200,-300],[-800,-360],[-500,-390],[-200,-290],[100,-215],[450,-160],[800,-190],[1150,-130],[1700,-40]];
+function catmull(p){let d=`M${p[0][0]} ${p[0][1]}`;for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;
+  d+=` C${f1(b[0]+(c[0]-a[0])/6)} ${f1(b[1]+(c[1]-a[1])/6)} ${f1(c[0]-(e[0]-b[0])/6)} ${f1(c[1]-(e[1]-b[1])/6)} ${c[0]} ${c[1]}`}return d}
+const RD=catmull(RPTS);
+const tmp=document.createElementNS(NS,'path');tmp.setAttribute('d',RD);$('G').appendChild(tmp);
+const RL=tmp.getTotalLength(),RC=[];
+for(let i=0;i<=400;i++){const p=tmp.getPointAtLength(RL*i/400),q=tmp.getPointAtLength(Math.min(RL,RL*i/400+1)),a=Math.atan2(q.y-p.y,q.x-p.x);
+  RC.push({x:p.x,y:p.y,nx:-Math.sin(a),ny:Math.cos(a),a,hw:92+22*Math.sin(i/400*Math.PI*2.3)})}
+tmp.remove();
+const band=o=>{const L=RC.map(r=>[r.x+r.nx*(r.hw+o),r.y+r.ny*(r.hw+o)]),R=RC.map(r=>[r.x-r.nx*(r.hw+o),r.y-r.ny*(r.hw+o)]).reverse();return'M'+pts2(L)+' L'+pts2(R)+'Z'};
+const rInfo=(x,y)=>{let b=null,m=1e9;for(const r of RC){const d=(r.x-x)**2+(r.y-y)**2;if(d<m){m=d;b=r}}return[Math.sqrt(m),b]};
+const inWater=(x,y,pad=0)=>{const[d,r]=rInfo(x,y);return d<r.hw+pad};
+const riverYat=x=>{let b=RC[0];for(const r of RC)if(Math.abs(r.x-x)<Math.abs(b.x-x))b=r;return b};
+
+/* zones: [x0,y0,x1,y1] plan, by block edges */
+const Z={
+ project:[40,-110,210,40],park:[-190,-110,40,200],mall:[210,40,380,200],food:[210,-110,380,40],
+ hospital:[550,200,720,360],school:[-350,200,-190,360],market:[-830,360,-670,520],stadium:[720,360,1060,520],
+ marina:[-510,-300,-350,-110],uni:[210,-620,550,-460],golf:[720,-780,1060,-300],clinic:[-190,360,40,520]};
+const zoneAt=(x,y)=>Object.entries(Z).find(([k,z])=>x>z[0]&&x<z[2]&&y>z[1]&&y<z[3]);
+
+/* ---------- ground (plan space) ---------- */
+let g='';
+const jit=(x,y)=>[x+(rnd()-.5)*3,y+(rnd()-.5)*3];
+const inkS=`stroke="${INK}" stroke-width="1" vector-effect="non-scaling-stroke"`;
+// highway band + lane lines
+g+=`<rect x="-1500" y="${700-26}" width="3000" height="52" fill="#f1dfb4"/><line x1="-1500" y1="700" x2="1500" y2="700" stroke="#fff8e6" stroke-width="2" stroke-dasharray="18 14"/>`;
+g+=`<line x1="-1500" y1="${700-26}" x2="1500" y2="${700-26}" ${inkS} opacity=".5"/><line x1="-1500" y1="${700+26}" x2="1500" y2="${700+26}" ${inkS} opacity=".5"/>`;
+// blocks
+for(let i=0;i<XS.length-1;i++)for(let j=0;j<YS.length-1;j++){
+  const x0=XS[i]+hwX(XS[i]),x1=XS[i+1]-hwX(XS[i+1]),y0=YS[j]+hwY(YS[j]),y1=YS[j+1]-hwY(YS[j+1]);
+  const cx=(x0+x1)/2,cy=(y0+y1)/2,zn=zoneAt(cx,cy),k=zn&&zn[0];
+  const green=k==='park'||k==='golf'||(!k&&rnd()<.07);
+  const fill=green?GREEN:k==='project'?'#f3e5c9':PEACH;
+  const pts=[jit(x0,y0),jit(x1,y0),jit(x1,y1),jit(x0,y1)];
+  if(k==='stadium'&&XS[i]===890)continue;
+  if(k==='stadium'){pts[1]=jit(1060-hwX(1060),y0);pts[2]=jit(1060-hwX(1060),y1)}
+  g+=`<polygon points="${pts2(pts)}" fill="${fill}" ${inkS}/>`;
+  if(green)g+=`<polygon points="${pts2(pts)}" fill="url(#lawn)"/>`;
+  else if(!k){// lot lines
+    const n=1+Math.floor(rnd()*3);for(let m=0;m<n;m++){if(rnd()<.5){const xx=x0+(x1-x0)*(.25+rnd()*.5);g+=`<line x1="${f1(xx)}" y1="${y0}" x2="${f1(xx)}" y2="${f1(y0+(y1-y0)*(.4+rnd()*.6))}" stroke="#e2b28f" stroke-width="1" vector-effect="non-scaling-stroke"/>`}
+      else{const yy=y0+(y1-y0)*(.25+rnd()*.5);g+=`<line x1="${x0}" y1="${f1(yy)}" x2="${f1(x0+(x1-x0)*(.4+rnd()*.6))}" y2="${f1(yy)}" stroke="#e2b28f" stroke-width="1" vector-effect="non-scaling-stroke"/>`}}}}
+// park details: paths + pond
+g+=`<path d="M-180 150 C-120 90 -60 160 0 60 S 20 -40 -40 -90" fill="none" stroke="#f6ecd0" stroke-width="9"/><ellipse cx="-110" cy="20" rx="42" ry="30" fill="${WATER}" ${inkS}/>`;
+// golf details
+[[800,-650,60,26,20],[960,-560,70,24,-15],[820,-440,55,22,35],[980,-380,40,18,0]].forEach(f=>{g+=`<ellipse cx="${f[0]}" cy="${f[1]}" rx="${f[2]}" ry="${f[3]}" transform="rotate(${f[4]} ${f[0]} ${f[1]})" fill="#9fd4ac"/><ellipse cx="${f[0]+f[2]*.6}" cy="${f[1]+10}" rx="12" ry="8" fill="#f2e2b2" ${inkS} opacity=".9"/>`});
+// stadium ground
+g+=`<ellipse cx="890" cy="440" rx="120" ry="58" fill="#e9ddc6" ${inkS}/><ellipse cx="890" cy="440" rx="92" ry="40" fill="${GREEN}" ${inkS}/><line x1="890" y1="400" x2="890" y2="480" stroke="#e8f6e0" stroke-width="2"/><circle cx="890" cy="440" r="12" fill="none" stroke="#e8f6e0" stroke-width="2"/>`;
+// school field
+g+=`<rect x="-330" y="290" width="100" height="56" rx="28" fill="#d9876a" ${inkS}/><rect x="-316" y="302" width="72" height="32" rx="16" fill="${GREEN}"/>`;
+// project courtyard
+g+=`<rect x="58" y="-96" width="136" height="122" fill="#eadcc0" ${inkS}/>`;
+// river: promenade, ink edge, water
+g+=`<path d="${band(34)}" fill="${CREAM}"/><path d="${band(34)}" fill="none" ${inkS} opacity=".55"/>`;
+g+=`<path d="${band(4)}" fill="#3f5550"/><path d="${band(0)}" fill="${WATER}"/>`;
+// green banks in places
+// yellow crosswalks
+const zebra=(x,y,v)=>Array.from({length:4},(_,i)=>v?`<rect x="${x-14+i*8}" y="${y}" width="4.5" height="16" fill="#f2cf4a" stroke="#b49a3a" stroke-width=".5" vector-effect="non-scaling-stroke"/>`:`<rect x="${x}" y="${y-14+i*8}" width="16" height="4.5" fill="#f2cf4a" stroke="#b49a3a" stroke-width=".5" vector-effect="non-scaling-stroke"/>`).join('');
+g+=zebra(40,214,1)+zebra(40,170,1)+zebra(60,200,0)+zebra(4,200,0)+zebra(40,-100,1)+zebra(720,214,1);
+$('G').innerHTML=g;
+$('wclipP').setAttribute('d',band(0));$('wclipP').setAttribute('transform',GM);
+
+/* water texture (screen space, clipped) */
+let wt='';
+for(let i=0;i<34;i++){const r=RC[Math.floor(rnd()*RC.length)],o=(rnd()-.5)*1.6*r.hw,[X,Y]=P(r.x+r.nx*o,r.y+r.ny*o);
+  wt+=`<ellipse cx="${f1(X)}" cy="${f1(Y)}" rx="${f1(30+rnd()*50)}" ry="${f1(6+rnd()*8)}" transform="rotate(${f1(10+rnd()*8)} ${f1(X)} ${f1(Y)})" fill="#d8f0e2" opacity="${f1(.15+rnd()*.2)}"/>`}
+for(let i=0;i<220;i++){const r=RC[Math.floor(rnd()*RC.length)],o=(rnd()-.5)*1.8*r.hw,[X,Y]=P(r.x+r.nx*o,r.y+r.ny*o),w=5+rnd()*6;
+  wt+=`<path class="${rnd()<.4?'wv':''}" style="animation-delay:-${f1(rnd()*3)}s" d="M${f1(X)} ${f1(Y)} q${f1(w/2)} -2.2 ${f1(w)} 0 q${f1(w/2)} 2.2 ${f1(w)} 0" fill="none" stroke="#2f4f52" stroke-width="1" stroke-linecap="round" opacity=".7"/>`}
+$('Lwater').innerHTML=wt;
+
+/* ---------- top-of-water ground: bridges, piers ---------- */
+let gt='';
+for(const bx of [40,720]){const r=riverYat(bx),y0=r.y-r.hw-46,y1=r.y+r.hw+46,hw=bx===40?20:15;
+  gt+=`<rect x="${bx-hw-4}" y="${y0}" width="${hw*2+8}" height="${y1-y0}" fill="rgba(40,70,60,.28)" transform="translate(10 4)"/>`;
+  gt+=`<rect x="${bx-hw-3}" y="${y0}" width="${hw*2+6}" height="${y1-y0}" fill="#efe1c0" ${inkS}/><rect x="${bx-hw}" y="${y0}" width="${hw*2}" height="${y1-y0}" fill="#faf1d9" ${inkS}/>`;
+  for(let yy=y0+30;yy<y1-20;yy+=46)gt+=`<rect x="${bx-hw-7}" y="${yy}" width="${hw*2+14}" height="6" fill="#d9c69f" ${inkS}/>`;}
+{const r=riverYat(-430),by=r.y+r.hw;
+  for(let i=0;i<4;i++){const px=-500+i*42;gt+=`<rect x="${px}" y="${by-95}" width="9" height="100" fill="#e8d3a8" ${inkS}/>`}
+  gt+=`<rect x="-505" y="${by-100}" width="140" height="10" fill="#e8d3a8" ${inkS}/>`;}
+$('Gtop').innerHTML=gt;
+
+/* ---------- screen objects ---------- */
+const objs=[];const push=(y,s)=>objs.push([y,s]);
+// prism with plan footprint (rect) and screen height h
+function prism(x0,y0,x1,y1,h,o={}){
+  const top=o.top||'#f6efe2',lf=o.left||'#efe6d6',rt=o.right||'#ddd0bb',win=o.win!==false;
+  const F=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],cx=(x0+x1)/2,cy=(y0+y1)/2;let s='';
+  // shadow
+  const sh=h*.5;s+=`<polygon points="${pts2(F.map(p=>{const q=P(p[0],p[1]);return[q[0]+sh*.9,q[1]+sh*.15]}).concat(F.map(p=>P(p[0],p[1]))).sort(()=>0))}" fill="none"/>`;
+  const SP=F.map(p=>P(p[0],p[1]));
+  s=`<polygon points="${pts2([SP[0],SP[1],SP[2],SP[3]].map(q=>[q[0]+sh*.8,q[1]+sh*.12]))}" fill="rgba(90,60,40,.16)"/>`;
+  for(let i=0;i<4;i++){const a=F[i],b=F[(i+1)%4];let nx=b[1]-a[1],ny=-(b[0]-a[0]);const mx=(a[0]+b[0])/2-cx,my=(a[1]+b[1])/2-cy;if(nx*mx+ny*my<0){nx=-nx;ny=-ny}
+    const dY=K*(S*nx+C*ny),dX=C*nx-S*ny;if(dY<=0)continue;
+    const A=P(a[0],a[1]),B=P(b[0],b[1]),col=dX<0?lf:rt;
+    s+=`<polygon points="${pts2([A,B,[B[0],B[1]-h],[A[0],A[1]-h]])}" fill="${col}" stroke="${INK}" stroke-width=".8" stroke-linejoin="round"/>`;
+    if(win&&h>16){for(let yy=7;yy<h-4;yy+=6)s+=`<line x1="${f1(A[0])}" y1="${f1(A[1]-yy)}" x2="${f1(B[0])}" y2="${f1(B[1]-yy)}" stroke="#9c8670" stroke-width=".45"/>`;
+      const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.floor(L/9);for(let k=1;k<n;k++){const t=k/n,X=A[0]+(B[0]-A[0])*t,Y=A[1]+(B[1]-A[1])*t;s+=`<line x1="${f1(X)}" y1="${f1(Y-3)}" x2="${f1(X)}" y2="${f1(Y-h+3)}" stroke="#b5a28b" stroke-width=".4"/>`}}}
+  s+=`<polygon points="${pts2(SP.map(q=>[q[0],q[1]-h]))}" fill="${top}" stroke="${INK}" stroke-width=".8" stroke-linejoin="round"/>`;
+  if(o.parapet)s+=`<polygon points="${pts2([[x0+4,y0+4],[x1-4,y0+4],[x1-4,y1-4],[x0+4,y1-4]].map(p=>{const q=P(p[0],p[1]);return[q[0],q[1]-h]}))}" fill="none" stroke="#a8957d" stroke-width=".6"/>`;
+  return s}
+const topPoly=(F,h,fill,extra='')=>`<polygon points="${pts2(F.map(p=>{const q=P(p[0],p[1]);return[q[0],q[1]-h]}))}" fill="${fill}" stroke="${INK}" stroke-width=".6" ${extra}/>`;
+const depth=(x,y)=>P(x,y)[1];
+// sticker trees
+function tree(x,y,r){const[X,Y]=P(x,y),cy=Y-r*1.5;
+  const bl=[[0,0,1],[-.6,.25,.7],[.6,.2,.72],[-.2,-.55,.65],[.35,-.45,.6]];
+  const ring=bl.map(b=>`<circle cx="${f1(X+b[0]*r)}" cy="${f1(cy+b[1]*r)}" r="${f1(b[2]*r)}"/>`).join('');
+  return`<ellipse cx="${f1(X+r*.4)}" cy="${f1(Y+1)}" rx="${f1(r*.9)}" ry="${f1(r*.35)}" fill="rgba(60,80,50,.2)"/><line x1="${f1(X)}" y1="${f1(Y)}" x2="${f1(X)}" y2="${f1(cy+r*.4)}" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><line x1="${f1(X)}" y1="${f1(Y)}" x2="${f1(X)}" y2="${f1(cy+r*.4)}" stroke="#7d6b5c" stroke-width="2" stroke-linecap="round"/>`+
+   `<g fill="#fff" stroke="#fff" stroke-width="5">${ring}</g><g fill="#2f8a5e">${ring}</g>`+
+   bl.map(b=>`<circle cx="${f1(X+b[0]*r-b[2]*r*.25)}" cy="${f1(cy+b[1]*r-b[2]*r*.25)}" r="${f1(b[2]*r*.55)}" fill="#46a574"/>`).join('')+
+   bl.slice(0,3).map(b=>`<circle cx="${f1(X+b[0]*r-b[2]*r*.4)}" cy="${f1(cy+b[1]*r-b[2]*r*.45)}" r="${f1(b[2]*r*.22)}" fill="#8fd0a4"/>`).join('')}
+function palm(x,y,h){const[X,Y]=P(x,y),tx=X+h*.12,ty=Y-h;
+  let fr='';for(let i=0;i<9;i++){const a=i/9*Math.PI*2+.3,len=h*(.4+.08*(i%2)),ex=tx+Math.cos(a)*len,ey=ty+Math.sin(a)*len*.4+len*.32;
+    fr+=`M${f1(tx)} ${f1(ty)} Q${f1(tx+Math.cos(a)*len*.55)} ${f1(ty+Math.sin(a)*len*.3-len*.22)} ${f1(ex)} ${f1(ey)}`}
+  return`<ellipse cx="${f1(X+h*.25)}" cy="${f1(Y+1)}" rx="${f1(h*.3)}" ry="${f1(h*.08)}" fill="rgba(60,80,50,.2)"/><path d="M${f1(X)} ${f1(Y)} Q${f1(X+h*.02)} ${f1(Y-h*.6)} ${f1(tx)} ${f1(ty)}" stroke="#fff" stroke-width="5" fill="none"/><path d="M${f1(X)} ${f1(Y)} Q${f1(X+h*.02)} ${f1(Y-h*.6)} ${f1(tx)} ${f1(ty)}" stroke="#8a7462" stroke-width="2.4" fill="none"/>`+
+   `<path d="${fr}" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="${fr}" stroke="#2f8a5e" stroke-width="4" fill="none" stroke-linecap="round"/><path d="${fr}" stroke="#5fb886" stroke-width="1" fill="none"/>`}
+function lamp(x,y){const[X,Y]=P(x,y);return`<path d="M${f1(X)} ${f1(Y)} V${f1(Y-30)} q0 -5 6 -5 h3" stroke="#4d4a46" stroke-width="1.6" fill="none"/><path d="M${f1(X)} ${f1(Y-30)} q0 -5 -6 -5 h-3" stroke="#4d4a46" stroke-width="1.6" fill="none"/><circle cx="${f1(X+9)}" cy="${f1(Y-34)}" r="2" fill="#4d4a46"/><circle cx="${f1(X-9)}" cy="${f1(Y-34)}" r="2" fill="#4d4a46"/>`}
+
+// project: podium + 3 towers + helipad
+push(depth(200,30),prism(55,-95,198,28,16,{top:'#f3ead9',parapet:1})+topPoly([[70,-20],[120,-20],[120,15],[70,15]],16,'#86c9d0'));
+push(depth(115,-40),prism(68,-88,116,-42,150,{top:'#f2e9d8',parapet:1}));
+push(depth(178,-30),prism(132,-84,180,-36,178,{top:'#f2e9d8',parapet:1}));
+push(depth(160,22),prism(122,-24,172,20,118,{top:'#f2e9d8',parapet:1}));
+{const[X,Y]=P(156,-60);push(depth(181,-29),`<ellipse cx="${f1(X)}" cy="${f1(Y-178)}" rx="14" ry="7.5" fill="#3f9e6b" stroke="#fff" stroke-width="1.6"/><text x="${f1(X)}" y="${f1(Y-175)}" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" font-family="sans-serif">H</text>`);
+ const[X2,Y2]=P(92,-65);push(depth(117,-41),`<ellipse cx="${f1(X2)}" cy="${f1(Y2-150)}" rx="12" ry="6.5" fill="#3f9e6b" stroke="#fff" stroke-width="1.4"/>`);}
+// mall
+push(depth(370,190),prism(232,62,368,186,30,{top:'#efe6d4',parapet:1,left:'#e9eef0',right:'#cfd8db'})+topPoly([[260,90],[340,90],[340,150],[260,150]],30,'#a9d6d6'));
+// hospital
+push(depth(700,345),prism(572,222,700,340,46,{parapet:1})+(()=>{const[X,Y]=P(636,281);return`<rect x="${f1(X-3)}" y="${f1(Y-46-9)}" width="6" height="18" fill="#d4512b"/><rect x="${f1(X-9)}" y="${f1(Y-46-3)}" width="18" height="6" fill="#d4512b"/>`})());
+// school
+push(depth(-210,280),prism(-332,218,-210,272,22,{top:'#d9895b'}));
+// university
+[[230,-605,330,-540,26],[360,-600,530,-560,20],[380,-530,520,-478,30]].forEach(b=>push(depth(b[2],b[3]),prism(b[0],b[1],b[2],b[3],b[4],{top:'#c9654a'})));
+// market
+[0,1,2].forEach(i=>push(depth(-690,380+i*44+30),prism(-812,380+i*44,-690,380+i*44+30,12,{top:'#d98656',win:false})));
+// clinic + housing low
+push(depth(-60,500),prism(-170,380,-60,470,26,{parapet:1}));
+// food street shops with awnings
+for(let i=0;i<6;i++){const x=228+i*25;push(depth(x+20,-20),prism(x,-92,x+20,-40,14,{top:pick(['#e07a55','#3d8f8a','#e2b347','#6fa765']),win:false}))}
+// stadium stands (raised ring)
+push(depth(890,500),`<g transform="translate(0 -10) ${''}"><g transform="${GM}"><ellipse cx="890" cy="440" rx="120" ry="58" fill="none" stroke="#f5efe4" stroke-width="16"/><ellipse cx="890" cy="440" rx="128" ry="66" fill="none" ${inkS}/><ellipse cx="890" cy="440" rx="112" ry="50" fill="none" ${inkS}/></g></g>`);
+// metro stations
+for(const sx of [-350,40,720])push(depth(sx,375),prism(sx-40,346,sx+40,376,30,{top:'#5d9c92',win:false}));
+// scattered small landmark houses
+[[-990,-200],[-830,120],[-640,600],[460,420],[1100,250],[1240,-260],[-560,-700],[620,-820],[-260,-880],[300,820],[-430,820],[980,780]].forEach((p,i)=>{const w=40+rnd()*40,d=30+rnd()*30;if(inWater(p[0],p[1],60))return;push(depth(p[0]+w,p[1]+d),prism(p[0],p[1],p[0]+w,p[1]+d,10+rnd()*24,{top:pick(['#f3ead9','#e9dcc6','#d98656'])}))});
+// promenade palms + lamps (south bank)
+for(let i=10;i<RC.length-6;i+=9){const r=RC[i],x=r.x+r.nx*(r.hw+18),y=r.y+r.ny*(r.hw+18);const zn=zoneAt(x,y);
+  if(zn&&['project','marina','food'].includes(zn[0]))continue;if(Math.abs(x-40)<40||Math.abs(x-720)<35)continue;
+  push(depth(x,y),i%2?palm(x,y,44+rnd()*12):lamp(x,y))}
+// north bank trees
+for(let i=6;i<RC.length-6;i+=14){const r=RC[i],x=r.x-r.nx*(r.hw+20),y=r.y-r.ny*(r.hw+20);if(Math.abs(x-40)<40||Math.abs(x-720)<35)continue;push(depth(x,y),rnd()<.5?palm(x,y,42):tree(x,y,13))}
+// park & golf trees
+for(let i=0;i<16;i++){const x=-180+rnd()*210,y=-95+rnd()*285;if(inWater(x,y,40)||Math.hypot(x+110,(y-20)*1.3)<55)continue;push(depth(x,y),tree(x,y,12+rnd()*5))}
+for(let i=0;i<18;i++){const e=rnd(),x=e<.5?730+rnd()*320:(rnd()<.5?735:1045),y=e<.5?(rnd()<.5?-770:-310):-760+rnd()*450;if(inWater(x,y,40))continue;push(depth(x,y),tree(x,y,11+rnd()*4))}
+// street trees at random block corners
+for(let i=1;i<XS.length-1;i++)for(let j=1;j<YS.length-1;j++){if(rnd()>.22)continue;const x=XS[i]+hwX(XS[i])+10,y=YS[j]+hwY(YS[j])+10;if(inWater(x,y,50)||zoneAt(x,y))continue;push(depth(x,y),rnd()<.35?palm(x,y,40):tree(x,y,12))}
+objs.sort((a,b)=>a[0]-b[0]);
+$('Lobj').innerHTML=objs.map(o=>o[1]).join('');
+
+/* ---------- elevated metro (y=360) ---------- */
+const MY=360,EL=16;
+let mt='';
+{const A=P(-1500,MY),B=P(1500,MY);
+ for(let x=-1480;x<1500;x+=80){const[X,Y]=P(x,MY);mt+=`<line x1="${f1(X)}" y1="${f1(Y)}" x2="${f1(X)}" y2="${f1(Y-EL)}" stroke="#bfb3a0" stroke-width="3"/>`}
+ mt+=`<line x1="${f1(A[0])}" y1="${f1(A[1]-EL)}" x2="${f1(B[0])}" y2="${f1(B[1]-EL)}" stroke="${INK}" stroke-width="8"/><line x1="${f1(A[0])}" y1="${f1(A[1]-EL)}" x2="${f1(B[0])}" y2="${f1(B[1]-EL)}" stroke="#efe8dc" stroke-width="6.4"/>`;}
+mt+=`<g id="train"></g>`;
+$('Lmetro').innerHTML=mt;
+
+/* ---------- moving things ---------- */
+// flat sprite in plan orientation at screen pos
+const carSVG=c=>`<g transform="translate(1.5 3)">${'<g transform="'+IM+'"><rect x="-10" y="-5" width="20" height="10" rx="3" fill="rgba(60,40,20,.22)"/></g>'}</g>
+<g transform="${IM}"><rect x="-10" y="-5" width="20" height="10" rx="3" fill="#7a2a1a"/></g>
+<g transform="translate(0 -3) ${IM}"><rect x="-10" y="-5" width="20" height="10" rx="3" fill="${c}" stroke="${INK}" stroke-width=".5"/></g>
+<g transform="translate(0 -6) ${IM}"><rect x="-4" y="-4" width="9" height="8" rx="1.5" fill="#d9d4cc" stroke="${INK}" stroke-width=".4"/></g>`;
+const CARC=['#d23a2f','#d23a2f','#f6f2ea','#e6b83e','#3a7f8a','#d23a2f'];
+const cars=[];
+const CR=[{ax:'y',v:200,hw:15,n:7},{ax:'y',v:700,hw:26,n:10},{ax:'x',v:40,hw:18,n:6},{ax:'x',v:720,hw:13,n:4},{ax:'y',v:-460,hw:9,n:4},{ax:'x',v:-670,hw:9,n:3}];
+CR.forEach(r=>{for(let i=0;i<r.n;i++){const dir=i%2?1:-1,el=document.createElementNS(NS,'g');
+  const rot=r.ax==='y'?(dir>0?0:180):(dir>0?90:-90);
+  el.innerHTML=carSVG(pick(CARC)).replaceAll(IM,IM+` rotate(${rot})`);
+  $('Lcar').appendChild(el);cars.push({r,dir,u:rnd(),v:(r.hw>20?70:45)*(.7+rnd()*.6),el,lane:r.hw>20?(i%4<2?8:17):6})}});
+const boats=[];
+[[.2,1,-40,1.5,'#2f7a52'],[.55,1,-20,1.1,'#3d6f8a'],[.4,-1,35,1.2,'#2f7a52'],[.8,-1,25,1,'#a8452f']].forEach(b=>{const el=document.createElementNS(NS,'g');
+  el.dataset.s=b[3];el.innerHTML=`<g class="hull"></g>`;
+  const hull=`<path d="M-26 0 L-60 -14 M-26 0 L-60 14" stroke="#effaf4" stroke-width="2.5" fill="none" opacity=".8"/><path d="M-22,-8 L14,-8 Q28,0 14,8 L-22,8Z" fill="${b[4]}"/>`;
+  const deck=`<path d="M-22,-8 L14,-8 Q28,0 14,8 L-22,8Z" fill="#fbf8f1" stroke="${INK}" stroke-width=".6"/><rect x="-12" y="-5" width="16" height="10" rx="1.5" fill="#efe9dd" stroke="${INK}" stroke-width=".5"/>`;
+  el.innerHTML=`<g class="b0">${hull}</g><g class="b1">${deck}</g><g class="b2"><rect x="-8" y="-3.5" width="9" height="7" rx="1" fill="#e4ddd0" stroke="${INK}" stroke-width=".4"/><circle cx="-2" cy="0" r="2" fill="#4a4540"/></g>`;
+  $('Lboat').appendChild(el);boats.push({u:b[0],dir:b[1],off:b[2],sc:b[3],el,v:.006})});
+// parked boats at marina
+{const r=riverYat(-430),by=r.y+r.hw;let s='';[-480,-438,-396].forEach((x,i)=>{const[X,Y]=P(x+20,by-50+i*8);s+=`<g transform="translate(${f1(X)} ${f1(Y-2)}) ${IM} rotate(90) scale(.8)"><path d="M-22,-8 L14,-8 Q28,0 14,8 L-22,8Z" fill="#fbf8f1" stroke="${INK}" stroke-width=".6"/><rect x="-10" y="-4" width="12" height="8" fill="#e4ddd0"/></g>`});$('Lboat').insertAdjacentHTML('beforeend',s)}
+const train=$('train');
+train.innerHTML=[0,1,2,3].map(i=>`<g class="tc" data-i="${i}"><g transform="translate(0 0) ${IM}"><rect x="-14" y="-5" width="28" height="10" rx="3" fill="#fbfaf6" stroke="${INK}" stroke-width=".6"/><rect x="-14" y="2" width="28" height="2.4" fill="#3d8f8a"/></g></g>`).join('');
+let tx=-1500;
+// helicopter on project tower
+const heli=document.createElementNS(NS,'g');
+{const[X,Y]=P(156,-60);heli.setAttribute('transform',`translate(${f1(X)} ${f1(Y-186)})`);
+ heli.innerHTML=`<ellipse cx="0" cy="8" rx="10" ry="3" fill="rgba(0,0,0,.15)"/><path d="M-9 0 q0 -6 8 -6 h4 q7 0 7 6 q0 4 -7 4 h-10 q-2 0 -2 -4z" fill="#5f9bc7" stroke="${INK}" stroke-width=".6"/><line x1="10" y1="-2" x2="24" y2="-6" stroke="${INK}" stroke-width="1.6"/><g id="rotor"><line x1="-22" y1="0" x2="22" y2="0" stroke="#3b3b3b" stroke-width="1.4"/><line x1="0" y1="-12" x2="0" y2="12" stroke="#3b3b3b" stroke-width="1.4"/></g>`;
+ $('Lobj').appendChild(heli);}
+const rotor=heli.querySelector('#rotor');
+
+/* ---------- data ---------- */
+const CATS={edu:['Giáo dục','#3d7ea6'],health:['Y tế','#c8553d'],shop:['Mua sắm','#c98a2e'],park:['Công viên & thể thao','#3f8a57'],food:['Ẩm thực & giải trí','#9a5a8c']};
+const mr=riverYat(-430);
+const POIS=[
+ {id:'school',c:'edu',n:'Trường quốc tế Riverside',x:-270,y:250,d:'1,2 km',t:'4 phút',s:'Liên cấp mầm non đến THPT, chương trình song ngữ, sân thể thao và hồ bơi trong khuôn viên.'},
+ {id:'uni',c:'edu',n:'Đại học Ven Sông',x:380,y:-560,d:'3,4 km',t:'9 phút',s:'Khuôn viên đại học bên kia sông, nối với dự án qua cầu chính và đại lộ.'},
+ {id:'hospital',c:'health',n:'Bệnh viện Đa khoa Quốc tế',x:636,y:281,h:46,d:'1,8 km',t:'5 phút',s:'Bệnh viện 500 giường, cấp cứu 24/7, khám chuyên khoa và sức khoẻ tổng quát.'},
+ {id:'clinic',c:'health',n:'Phòng khám gia đình',x:-115,y:425,h:26,d:'800 m',t:'3 phút',s:'Khám tổng quát, nhi khoa và tiêm chủng ngay trong khu dân cư.'},
+ {id:'mall',c:'shop',n:'Riverside Mall',x:300,y:124,h:30,d:'650 m',t:'2 phút',s:'Trung tâm thương mại 5 tầng: siêu thị, rạp chiếu phim, khu vui chơi trẻ em và nhà hàng.'},
+ {id:'market',c:'shop',n:'Chợ Bến Sông',x:-750,y:440,h:12,d:'2,3 km',t:'6 phút',s:'Chợ truyền thống với nông sản tươi mỗi sáng và khu ẩm thực địa phương.'},
+ {id:'park',c:'park',n:'Công viên ven sông',x:-60,y:110,d:'200 m',t:'3 phút đi bộ',s:'12 ha cây xanh, đường chạy bộ 2 km dọc bờ sông, hồ cảnh quan và sân chơi trẻ em.'},
+ {id:'golf',c:'park',n:'Sân golf 18 lỗ',x:890,y:-540,d:'4,5 km',t:'11 phút',s:'Sân golf tiêu chuẩn quốc tế, club house và học viện golf cho người mới.'},
+ {id:'stadium',c:'park',n:'Khu liên hợp thể thao',x:890,y:440,h:10,d:'3,1 km',t:'8 phút',s:'Sân vận động, nhà thi đấu đa năng, hồ bơi và sân tennis.'},
+ {id:'marina',c:'food',n:'Bến du thuyền',x:-440,y:mr.y+mr.hw-40,d:'2,1 km',t:'5 phút',s:'Bến du thuyền và nhà hàng nổi, điểm xuất phát tour ngắm sông buổi tối.'},
+ {id:'foodst',c:'food',n:'Phố ẩm thực ven sông',x:300,y:-66,h:14,d:'900 m',t:'3 phút',s:'Dãy nhà hàng, cà phê, bar mở đến khuya, chợ đêm cuối tuần.'}];
+const P0=[40,-40];
+const DESTS=[
+ {id:'metro',n:'Ga metro Riverside',d:'450 m',t:'6',u:'phút đi bộ',pts:[P0,[40,346]]},
+ {id:'hw',n:'Nút giao cao tốc vành đai 3',d:'1,6 km',t:'4',u:'phút',pts:[P0,[40,700]]},
+ {id:'marina',n:'Bến du thuyền',d:'2,1 km',t:'5',u:'phút',pts:[P0,[40,40],[-350,40],[-350,-110],[-430,-110]]},
+ {id:'center',n:'Trung tâm thành phố',d:'6,5 km',t:'15',u:'phút',pts:[P0,[40,-1400]]},
+ {id:'tech',n:'Khu công nghệ cao',d:'9 km',t:'18',u:'phút',pts:[P0,[40,40],[720,40],[720,-940],[1500,-940]]},
+ {id:'airport',n:'Sân bay quốc tế',d:'18 km',t:'25',u:'phút',pts:[P0,[40,700],[1600,700]]}];
+const rw=riverYat(-350);
+const INFRA=[
+ {id:'m1',n:'Metro số 1',st:'Hiện hữu',c:'#3d8f8a',pts:[[-1500,MY],[1500,MY]],el:EL,dash:0,on:true},
+ {id:'r3',n:'Cao tốc vành đai 3',st:'Hiện hữu',c:'#c98a2e',pts:[[-1500,700],[1600,700]],dash:0,on:true},
+ {id:'bw',n:'Cầu Tây',st:'Quy hoạch',c:'#9a5a8c',pts:[[-350,rw.y+rw.hw+50],[-350,rw.y-rw.hw-50]],dash:1,on:false},
+ {id:'m2',n:'Metro số 2',st:'Quy hoạch',c:'#3d7ea6',pts:[[805,-1300],[805,1300]],el:EL,dash:1,on:false}];
+const LBL=[
+ {t:'Công viên ven sông',x:-75,y:150,m:1.6},{t:'Bến du thuyền',x:-430,y:-130,m:1.4},{t:'Ga Riverside',x:40,y:420,m:1.3},
+ {t:'Riverside Mall',x:300,y:200,dy:-10,m:1.3},{t:'Sân golf',x:890,y:-420,m:1.7},{t:'Đại học Ven Sông',x:380,y:-440,m:1.5},
+ {t:'Bệnh viện',x:636,y:370,m:1.3},{t:'Khu thể thao',x:890,y:540,m:1.4},{t:'Chợ Bến Sông',x:-750,y:540,m:1.3},
+ {t:'Trường quốc tế',x:-270,y:380,m:1.3},{t:'Phố ẩm thực',x:300,y:-20,dy:-30,m:1.3},
+ {t:'Quận Tây',x:-1000,y:300,sm:1,m:1.8},{t:'Bờ Bắc',x:-300,y:-800,sm:1,m:1.8},{t:'Khu Đông',x:1150,y:420,sm:1,m:1.8},{t:'Phố Cổ',x:-800,y:-700,sm:1,m:1.8}];
+
+/* ---------- viewbox / pan / zoom ---------- */
+let vb={x:0,y:0,w:W,h:H};
+const fixEls=[];
+const aspect=()=>svg.clientHeight/svg.clientWidth||.6;
+const maxW=()=>Math.min(W,H/aspect());
+const cover=()=>{const pn=$('panel'),c=pn.classList.contains('col');return innerWidth>760?[c?0:pn.offsetWidth+16,0]:[0,c?58:pn.offsetHeight]};
+function clampVB(v){const a=aspect();v.w=Math.max(260,Math.min(maxW(),v.w));v.h=v.w*a;const s=v.w/svg.clientWidth,[cx,cy]=cover();
+  v.x=Math.max(0,Math.min(W-v.w+cx*s,v.x));v.y=Math.max(0,Math.min(H-v.h+cy*s,v.y));return v}
+function apply(){clampVB(vb);svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);const s=vb.w/svg.clientWidth;
+  for(const f of fixEls){f.el.setAttribute('transform',`translate(${f.x} ${f.y}) scale(${s})`);if(f.m)f.el.style.display=s>f.m?'none':''}}
+let anim=null;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function flyTo(cx,cy,w,ms=850){w=Math.max(260,Math.min(maxW(),w));const a=aspect(),cw=svg.clientWidth,s=w/cw;
+  const[px,py]=cover();cx+=px/2*s;cy+=py/2*s;
+  const to=clampVB({x:cx-w/2,y:cy-w*a/2,w,h:w*a}),from={...vb},t0=performance.now();
+  if(reduce)ms=0;
+  anim=now=>{let k=ms?Math.min(1,(now-t0)/ms):1;k=k<.5?4*k*k*k:1-(-2*k+2)**3/2;
+    vb={x:from.x+(to.x-from.x)*k,y:from.y+(to.y-from.y)*k,w:from.w+(to.w-from.w)*k};vb.h=vb.w*a;apply();if(k>=1)anim=null}}
+function fitBox(x0,y0,x1,y1,pad=120){const cw=svg.clientWidth,ch=svg.clientHeight,[px,py]=cover();
+  const s=Math.max((x1-x0+pad*2)/(cw-px),(y1-y0+pad*2)/(ch-py));flyTo((x0+x1)/2,(y0+y1)/2,Math.max(720,s*cw))}
+function fit(){flyTo(W/2,H/2,W)}
+const toMap=(px,py)=>{const r=svg.getBoundingClientRect();return[vb.x+(px-r.left)/r.width*vb.w,vb.y+(py-r.top)/r.height*vb.h]};
+function zoomAt(px,py,f){anim=null;const[mx,my]=toMap(px,py);const nw=Math.max(260,Math.min(maxW(),vb.w*f)),k=nw/vb.w;
+  vb.x=mx-(mx-vb.x)*k;vb.y=my-(my-vb.y)*k;vb.w=nw;apply()}
+svg.addEventListener('wheel',e=>{e.preventDefault();touched=1;zoomAt(e.clientX,e.clientY,Math.exp(e.deltaY*.0015))},{passive:false});
+const ptrs=new Map();let moved=0,pinch0=0,touched=0;
+svg.addEventListener('pointerdown',e=>{touched=1;ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;anim=null;svg.classList.add('drag');
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];
+  if(ptrs.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>4){if(!svg.hasPointerCapture(e.pointerId))svg.setPointerCapture(e.pointerId);const s=vb.w/svg.clientWidth;vb.x-=dx*s;vb.y-=dy*s;apply()}}
+  ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size===2){moved=99;const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch0)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,pinch0/d);pinch0=d}});
+const up=e=>{ptrs.delete(e.pointerId);pinch0=0;if(!ptrs.size)svg.classList.remove('drag')};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+svg.addEventListener('click',e=>{if(moved>6){e.stopPropagation();e.preventDefault()}},true);
+$('zin').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,.7)};
+$('zout').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,1.4)};
+$('zfit').onclick=fit;
+let playing=!reduce;
+const setPlay=()=>{$('play').innerHTML=playing?IC.pause:IC.play;$('play').setAttribute('aria-label',playing?'Tạm dừng chuyển động':'Chạy chuyển động');document.querySelectorAll('.wv').forEach(e=>e.style.animationPlayState=playing?'running':'paused')};
+$('play').onclick=()=>{playing=!playing;setPlay()};
+
+/* ---------- labels & pins ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+LBL.forEach(l=>{const g=document.createElementNS(NS,'g');g.setAttribute('class','lbl'+(l.sm?' sm':''));
+  const words=l.t.split(' ');let lines=[l.t];if(l.t.length>14){let best=null;for(let i=1;i<words.length;i++){const a=words.slice(0,i).join(' '),b=words.slice(i).join(' '),m=Math.max(a.length,b.length);if(!best||m<best[0])best=[m,a,b]}lines=[best[1],best[2]]}
+  g.innerHTML=(l.sm?'':`<ellipse rx="${16+Math.max(...lines.map(x=>x.length))*4.6}" ry="${14+lines.length*7}" fill="url(#halo)"/>`)+lines.map((t,i)=>`<text text-anchor="middle" y="${f1((i-(lines.length-1)/2)*16+5)}">${esc(t)}</text>`).join('');
+  $('Llbl').appendChild(g);const[X,Y]=P(l.x,l.y);fixEls.push({el:g,x:X,y:Y+(l.dy||0),m:l.m})});
+// project plaque
+{const g=document.createElementNS(NS,'g');g.setAttribute('class','plq');
+ g.innerHTML=`<rect x="-92" y="-34" width="184" height="58" rx="2" stroke-width="1.2"/><rect x="-87" y="-29" width="174" height="48" fill="none" stroke-width=".7"/><text text-anchor="middle" y="-2">THE RIVERSIDE</text><line x1="-60" y1="6" x2="60" y2="6" stroke="#8c7558" stroke-width=".6"/><text text-anchor="middle" y="17" style="font-size:9.5px;letter-spacing:.3em">RESIDENCES</text>`;
+ $('Llbl').appendChild(g);const[X,Y]=P(200,-70);fixEls.push({el:g,x:X+70,y:Y-130})}
+const ICON={edu:'<path d="M-6 -3 L0 -6 L6 -3 L0 0Z M-4 -1.5 V2 Q0 4 4 2 V-1.5" fill="#fff"/>',health:'<path d="M-1.8 -6h3.6v4.2h4.2v3.6h-4.2v4.2h-3.6v-4.2h-4.2v-3.6h4.2z" fill="#fff"/>',
+ shop:'<path d="M-5 -2h10l-1 8h-8z" fill="#fff"/><path d="M-2.5 -2v-2a2.5 2.5 0 0 1 5 0v2" stroke="#fff" stroke-width="1.4" fill="none"/>',
+ park:'<circle cy="-2" r="4.6" fill="#fff"/><rect x="-1" y="1" width="2" height="5" fill="#fff"/>',
+ food:'<path d="M-4 -6v5a2 2 0 0 0 4 0v-5M-2 -1v7M3 -6q3 2 0 7v5" stroke="#fff" stroke-width="1.5" fill="none"/>'};
+const pins={};
+POIS.forEach(p=>{const g=document.createElementNS(NS,'g');g.setAttribute('class','pin');g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',p.n);
+  const c=CATS[p.c][1];
+  g.innerHTML=`<ellipse cy="1" rx="7" ry="2.6" fill="rgba(40,30,10,.3)"/><path d="M0 0 C-4 -8 -15 -14 -15 -25 a15 15 0 1 1 30 0 C15 -14 4 -8 0 0Z" fill="${c}" stroke="#fff" stroke-width="2"/><g transform="translate(0 -25)">${ICON[p.c]}</g>`;
+  g.addEventListener('click',()=>selPoi(p.id));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selPoi(p.id)}});
+  $('Lpin').appendChild(g);pins[p.id]=g;const[X,Y]=P(p.x,p.y);p.X=X;p.Y=Y-(p.h||0);fixEls.push({el:g,x:p.X,y:p.Y})});
+
+/* ---------- infra & routes (screen space) ---------- */
+const scr=pts=>pts.map(p=>P(p[0],p[1]));
+const infraEls={};
+INFRA.forEach(f=>{const sp=scr(f.pts).map(q=>[q[0],q[1]-(f.el||0)]);const p=document.createElementNS(NS,'polyline');p.setAttribute('points',pts2(sp));
+  p.setAttribute('fill','none');p.setAttribute('stroke',f.c);p.setAttribute('stroke-width','7');p.setAttribute('stroke-linecap','round');p.setAttribute('opacity','.9');if(f.dash)p.setAttribute('stroke-dasharray','18 12');$('Linfra').appendChild(p);infraEls[f.id]=p});
+const routeG=$('Lroute');let route=null;
+function lastInside(sp){let L=sp[0];for(let i=0;i<sp.length-1;i++)for(let k=0;k<=40;k++){const t=k/40,x=sp[i][0]+(sp[i+1][0]-sp[i][0])*t,y=sp[i][1]+(sp[i+1][1]-sp[i][1])*t;if(x>40&&x<W-40&&y>40&&y<H-40)L=[x,y]}return L}
+function clearRoute(){if(route&&route.fe){const i=fixEls.indexOf(route.fe);if(i>=0)fixEls.splice(i,1)}routeG.innerHTML='';route=null}
+function showRoute(d){clearRoute();if(!d)return;
+  const sp=scr(d.pts),pl=pts2(sp);
+  routeG.innerHTML=`<polyline points="${pl}" fill="none" stroke="#fffaf0" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/><polyline id="rp" points="${pl}" fill="none" stroke="var(--route)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle id="rdot" r="7" fill="#fff" stroke="var(--route)" stroke-width="3.5"/>`;
+  const rp=$('rp'),L=rp.getTotalLength();rp.style.strokeDasharray=L;rp.style.strokeDashoffset=L;
+  route={rp,L,t0:performance.now(),dot:$('rdot')};
+  const end=lastInside(sp);
+  const g=document.createElementNS(NS,'g');g.setAttribute('class','rl');
+  g.innerHTML=`<rect rx="15" fill="var(--route)" stroke="#fff" stroke-width="1.5"/><text text-anchor="middle" style="font:600 13px 'Be Vietnam Pro',sans-serif;fill:#fff">${esc(d.n+' · '+d.t+' '+d.u)}</text>`;
+  routeG.appendChild(g);const tb=g.querySelector('text'),b=tb.getBBox(),r=g.querySelector('rect');
+  const right=end[0]>sp[0][0]+40,ox=right?-b.width/2-20:0,oy=-26;tb.setAttribute('x',ox);tb.setAttribute('y',oy+4.5);
+  r.setAttribute('x',ox-b.width/2-12);r.setAttribute('y',oy-14);r.setAttribute('width',b.width+24);r.setAttribute('height',28);
+  const fe={el:g,x:end[0],y:end[1]};fixEls.push(fe);route.fe=fe;
+  const cl=sp.map(q=>[Math.max(0,Math.min(W,q[0])),Math.max(0,Math.min(H,q[1]))]),xs=cl.map(q=>q[0]),ys=cl.map(q=>q[1]);
+  fitBox(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys),70);apply()}
+
+/* ---------- panel ---------- */
+let tab='tong-quan',cat=null,sel=null,dsel=null;
+const pb=$('pbody'),panel=$('panel');
+const IC={
+ pin:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 18s6-5.4 6-10a6 6 0 1 0-12 0c0 4.6 6 10 6 10z"/><circle cx="10" cy="8" r="2.2"/></svg>',
+ route:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="5" cy="15" r="2"/><circle cx="15" cy="5" r="2"/><path d="M7 15h5a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h5"/></svg>',
+ arrow:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l5 5-5 5"/></svg>',
+ back:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4L6 9l5 5"/></svg>',
+ dist:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 12l4-8 4 6 4-4"/></svg>',
+ time:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg>',
+ walk:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="3.5" r="1.6"/><path d="M8 18l2-5 2 2v3M10 13l1-5-3 1-1 3M11 8l2 3 2 .5"/></svg>',
+ car:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 13v-2l2-4.5h10L17 11v2z"/><circle cx="6.5" cy="14" r="1.5"/><circle cx="13.5" cy="14" r="1.5"/></svg>',
+ nav:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M15 3L3 8l5 2 2 5z"/></svg>',
+ pause:'<svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><rect x="5" y="4" width="2.6" height="10" rx="1"/><rect x="10.4" y="4" width="2.6" height="10" rx="1"/></svg>',
+ play:'<svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M6 4l8 5-8 5z"/></svg>'};
+function photo(p,i){const c=CATS[p.c][1];const sky=[['#bfe0e6','#f7efd9'],['#a9d2e6','#eef4f0'],['#f0b98a','#f6e2c4']][i];
+  const sun=[[250,40],[180,32],[70,64]][i];
+  return`<svg viewBox="0 0 320 190" role="img" aria-label="Ảnh minh hoạ ${esc(p.n)}"><defs><linearGradient id="g${p.id}${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="320" height="190" fill="url(#g${p.id}${i})"/><circle cx="${sun[0]}" cy="${sun[1]}" r="18" fill="#fff6dc"/><path d="M0 135 Q80 110 160 127 T320 120 V190 H0Z" fill="#9fcf9f"/><rect x="${92+i*18}" y="${72-i*6}" width="${112-i*10}" height="${74+i*6}" fill="#f7f1e4" stroke="#5a4636" stroke-width=".8"/><rect x="${92+i*18}" y="${64-i*6}" width="${112-i*10}" height="10" fill="${c}" stroke="#5a4636" stroke-width=".8"/>${[0,1,2,3].map(k=>`<rect x="${102+i*18+k*24}" y="${86-i*6}" width="14" height="42" fill="rgba(90,120,130,.3)"/>`).join('')}<circle cx="58" cy="132" r="20" fill="#2f8a5e" stroke="#fff" stroke-width="3"/><circle cx="272" cy="128" r="24" fill="#46a574" stroke="#fff" stroke-width="3"/><rect x="0" y="158" width="320" height="32" fill="#f3dfc2"/></svg>`}
+function render(){
+  pb.scrollTop=0;
+  if(tab==='tong-quan'){
+    pb.innerHTML=`<p class="sub">Bờ nam sông Ngọc</p><h2>Sống giữa dòng sông và nhịp phố</h2><p>The Riverside nằm sát công viên ven sông 12 ha, một cây cầu về trung tâm và ba phút đi bộ ra ga metro.</p>
+    <div class="stats"><div><b>3<small>phút</small></b><span>đến ga metro</span></div><div><b>15<small>phút</small></b><span>về trung tâm</span></div><div><b>1,2<small>km</small></b><span>bờ sông</span></div></div>
+    <h3>Khám phá</h3>
+    <button class="go" data-go="tien-ich"><span class="ic">${IC.pin}</span><span><b>Tiện ích &amp; nhịp sống</b><span>11 điểm trong bán kính 5 km</span></span>${IC.arrow}</button>
+    <button class="go" data-go="ket-noi"><span class="ic">${IC.route}</span><span><b>Kết nối &amp; hạ tầng</b><span>6 tuyến, metro và cao tốc</span></span>${IC.arrow}</button>
+    <p class="note">Số liệu mẫu. Kéo để di chuyển, cuộn hoặc chụm hai ngón để phóng to.</p>`;
+    pb.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  }else if(tab==='tien-ich'){
+    if(sel){const p=POIS.find(q=>q.id===sel),cc=CATS[p.c];
+      pb.innerHTML=`<div class="hero"><div class="gal" id="gal" tabindex="0" aria-label="Ảnh ${esc(p.n)}">${[0,1,2].map(i=>photo(p,i)).join('')}</div>
+        <button class="hb l" id="bk" aria-label="Quay lại danh sách">${IC.back}</button><span class="cap">Ảnh minh hoạ</span>
+        <div class="dots">${[0,1,2].map(i=>`<i class="${i?'':'on'}"></i>`).join('')}</div></div>
+      <span class="pill"><i style="background:${cc[1]}"></i>${esc(cc[0])}</span><h2>${esc(p.n)}</h2>
+      <div class="meta"><span>${IC.dist}${esc(p.d)}</span><span>${IC.time}${esc(p.t)}</span></div>
+      <p>${esc(p.s)}</p>
+      <button class="btn" id="dir">${IC.nav}Chỉ đường từ dự án</button>`;
+      $('bk').onclick=()=>{sel=null;clearRoute();render();hlPins()};
+      $('dir').onclick=()=>poiRoute(p);
+      const gal=$('gal'),dots=[...pb.querySelectorAll('.dots i')];
+      gal.onscroll=()=>{const k=Math.round(gal.scrollLeft/gal.clientWidth);dots.forEach((d,i)=>d.classList.toggle('on',i===k))};
+      gal.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();gal.scrollBy({left:(e.key==='ArrowLeft'?-1:1)*gal.clientWidth,behavior:'smooth'})}};
+    }else{const list=POIS.filter(p=>!cat||p.c===cat);
+      pb.innerHTML=`<p class="sub">${list.length} điểm</p><h2>Tiện ích &amp; nhịp sống</h2><p>Chọn nhóm tiện ích, rồi bấm vào ghim trên bản đồ hoặc trong danh sách.</p>
+      <div class="scroll" role="group" aria-label="Lọc nhóm tiện ích"><button data-c="" aria-pressed="${!cat}">Tất cả</button>${Object.entries(CATS).map(([k,v])=>`<button data-c="${k}" aria-pressed="${cat===k}"><i style="background:${v[1]}"></i>${esc(v[0])}</button>`).join('')}</div>
+      <div>${list.map(p=>`<button class="row" data-p="${p.id}"><i style="background:${CATS[p.c][1]}"></i><span><b>${esc(p.n)}</b><span>${esc(CATS[p.c][0])}</span></span><em>${esc(p.d)}</em></button>`).join('')}</div>
+      <p class="note">Tên, ảnh và khoảng cách là dữ liệu mẫu.</p>`;
+      pb.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cat=b.dataset.c||null;render();hlPins();const l=POIS.filter(p=>!cat||p.c===cat),xs=l.map(p=>p.X),ys=l.map(p=>p.Y);fitBox(Math.min(...xs),Math.min(...ys)-40,Math.max(...xs),Math.max(...ys),120)});
+      pb.querySelectorAll('[data-p]').forEach(b=>{b.onclick=()=>selPoi(b.dataset.p);b.onpointerenter=()=>{const p=POIS.find(q=>q.id===b.dataset.p);showTip(p);pins[p.id].classList.add('sel')};b.onpointerleave=()=>{hideTip();hlPins()}});}
+  }else{
+    pb.innerHTML=`<p class="sub">Từ The Riverside</p><h2>Kết nối</h2><p>Bấm vào một điểm đến để xem tuyến đường và thời gian di chuyển.</p>
+    <div>${DESTS.map(d=>`<button class="dest" data-d="${d.id}" aria-current="${dsel===d.id}"><span class="t">${esc(d.t)}<small>phút</small></span><span><b>${esc(d.n)}</b><span>${esc(d.d)}${d.u.includes('đi bộ')?' · đi bộ':''}</span></span>${d.u.includes('đi bộ')?IC.walk:IC.car}</button>`).join('')}</div>
+    <h3>Hạ tầng</h3>${INFRA.map(f=>`<label class="tog"><input type="checkbox" id="inf-${f.id}" ${f.on?'checked':''}><span></span>${esc(f.n)}<em>${esc(f.st)}</em><i class="${f.dash?'dash':''}" style="background:${f.c};color:${f.c}"></i></label>`).join('')}
+    <p class="note">Thời gian và tuyến là dữ liệu mẫu, giờ thấp điểm.</p>`;
+    pb.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{dsel=b.dataset.d;showRoute(DESTS.find(d=>d.id===dsel));pb.querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-current',x.dataset.d===dsel))});
+    INFRA.forEach(f=>$('inf-'+f.id).onchange=e=>{f.on=e.target.checked;syncInfra()});
+  }}
+function poiRoute(p){let yr=YS[0];for(const y of YS)if(Math.abs(y-p.y)<Math.abs(yr-p.y))yr=y;
+  showRoute({n:p.n,t:p.t,u:'',pts:[P0,[40,yr],[p.x,yr],[p.x,p.y]]})}
+/* tooltip */
+const tip=document.createElementNS(NS,'g');tip.setAttribute('class','tip');tip.style.display='none';tip.style.pointerEvents='none';
+tip.innerHTML='<rect rx="8" height="26"/><text text-anchor="middle" y="-49"></text>';$('Lpin').appendChild(tip);
+const tipF={el:tip,x:0,y:0};fixEls.push(tipF);
+function showTip(p){if(tab!=='tien-ich')return;tip.style.display='';const t=tip.querySelector('text');t.textContent=p.n;const w=t.getComputedTextLength()+20,r=tip.querySelector('rect');
+  r.setAttribute('x',-w/2);r.setAttribute('width',w);r.setAttribute('y',-67);tipF.x=p.X;tipF.y=p.Y;apply()}
+function hideTip(){tip.style.display='none'}
+POIS.forEach(p=>{pins[p.id].addEventListener('pointerenter',()=>showTip(p));pins[p.id].addEventListener('pointerleave',hideTip);
+  const g=pins[p.id];g.innerHTML=`<g class="pi">${g.innerHTML}</g>`});
+function hlPins(){POIS.forEach(p=>{const on=tab==='tien-ich'&&(!cat||p.c===cat);pins[p.id].style.display=on?'':'none';pins[p.id].style.opacity=sel&&sel!==p.id?.4:1;pins[p.id].classList.toggle('sel',sel===p.id)})}
+function syncInfra(){INFRA.forEach(f=>infraEls[f.id].style.display=tab==='ket-noi'&&f.on?'':'none')}
+function openPanel(o){panel.classList.toggle('col',!o);$('ptoggle').setAttribute('aria-expanded',o);$('ptoggle').setAttribute('aria-label',o?'Thu gọn bảng thông tin':'Mở bảng thông tin')}
+$('ptoggle').onclick=()=>openPanel(panel.classList.contains('col'));
+function selPoi(id){if(tab!=='tien-ich')go('tien-ich');sel=id;clearRoute();hideTip();openPanel(true);render();hlPins();const p=POIS.find(q=>q.id===id);flyTo(p.X,p.Y-40,560)}
+function go(t,fromHash){tab=t;sel=null;hideTip();openPanel(true);
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  clearRoute();dsel=null;
+  $('Llbl').style.opacity=t==='tien-ich'?.35:1;
+  render();hlPins();syncInfra();
+  if(!fromHash&&location.hash.slice(1)!==t)history.replaceState(null,'','#'+t);
+  if(t==='tong-quan')fit()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['tong-quan','tien-ich','ket-noi'].includes(h)&&h!==tab)go(h,1)});
+
+/* ---------- loop ---------- */
+let last=performance.now(),rot=0;
+const tcs=[...train.querySelectorAll('.tc')];
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(anim)anim(now);
+  if(playing){
+    for(const c of cars){const r=c.r;c.u=(c.u+c.v*dt/3000+1)%1;const t=-1500+3000*(c.dir>0?c.u:1-c.u);
+      let x,y;if(r.ax==='y'){x=t;y=r.v+c.lane*c.dir}else{x=r.v-c.lane*c.dir;y=t}
+      const[X,Y]=P(x,y);c.el.setAttribute('transform',`translate(${f1(X)} ${f1(Y)})`)}
+    for(const b of boats){b.u=(b.u+b.v*dt*b.dir+1)%1;const i=Math.floor(b.u*(RC.length-1)),r=RC[i],x=r.x+r.nx*b.off,y=r.y+r.ny*b.off,[X,Y]=P(x,y),a=r.a*57.2958+(b.dir<0?180:0);
+      const m=`${IM} rotate(${f1(a)}) scale(${b.sc})`;b.el.children[0].setAttribute('transform',`translate(${f1(X)} ${f1(Y)}) ${m}`);b.el.children[1].setAttribute('transform',`translate(${f1(X)} ${f1(Y-3)}) ${m}`);b.el.children[2].setAttribute('transform',`translate(${f1(X)} ${f1(Y-7)}) ${m}`)}
+    tx+=dt*120;if(tx>1500)tx=-1500;
+    tcs.forEach((e,i)=>{const[X,Y]=P(tx-i*31,MY);e.setAttribute('transform',`translate(${f1(X)} ${f1(Y-EL-4)})`)});
+    rot=(rot+dt*900)%360;rotor.setAttribute('transform',`scale(1 .5) rotate(${f1(rot)})`)}
+  if(route){const k=Math.min(1,(now-route.t0)/1400);route.rp.style.strokeDashoffset=route.L*(1-k);
+    const ph=k<1?k:((now-route.t0-1400)/2600)%1,p=route.rp.getPointAtLength(route.L*ph);route.dot.setAttribute('cx',p.x);route.dot.setAttribute('cy',p.y)}
+  requestAnimationFrame(frame)}
+const h0=location.hash.slice(1);
+const ro=new ResizeObserver(()=>apply());ro.observe(svg);
+setPlay();
+go(['tong-quan','tien-ich','ket-noi'].includes(h0)?h0:'tong-quan',1);
+{const[X,Y]=P(120,-40);vb={x:X-260,y:Y-240,w:520};apply();svg.classList.add('on');setTimeout(()=>{if(!touched&&tab==='tong-quan')flyTo(W/2,H/2,W,1800)},350)}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "riverside-map-demo",
+  "account_id": "2eb8e4be2382efe672c3fad1f12fc712",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "workers_dev": true
+}
